@@ -5,6 +5,7 @@ header:
 example row:
 ['3', '0', '110', '40.0', '0', 'Clear', 'Good']
 """
+#Funcion para leer el Dataset y meterlo en la matriz 
 def read_dataset():
     with open("Original_dataset.csv", "r") as dataset:
         reader= csv.reader(dataset)
@@ -76,6 +77,28 @@ def avg_vehicles_per_hour(data):
     for n in range(24):
         lista.append(vehicles[n-1]/counts[n-1])
     return lista
+
+def average_speed_hour(matrix):
+    seconds = []
+    avg_speeds =[]
+    for hour in range(0,24):
+        seconds.append(0)
+        for row in range(0,len(matrix)):
+            speed = float(matrix[row][3])
+            speed_seconds = (1/speed) * 3600
+            distance = 1
+            time = distance/speed_seconds
+            seconds[hour]+=time
+        
+    return seconds
+
+
+    
+    
+
+    
+
+
 
 
 
