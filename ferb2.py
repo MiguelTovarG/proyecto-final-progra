@@ -39,17 +39,27 @@ def show_menu():
 MENU
 1. Show the first 30 rows of the dataset
 2. Show average vehicles per hour.
-    
+3. Show average vehicles per day of the week   
     '''))
     return value
 
 def count_of_values_per_hour(data):
     counts = []
-    for hour in range(0,23):
+    for hour in range(0,24):
         counts.append(0)
         for row in data:
             if row[1]==hour:
                 counts[hour]+=1
+
+    return counts
+
+def count_values_per_day(data):
+    counts = []
+    for day in range(7):
+        counts.append(0)
+        for row in data:
+            if row[0]==day:
+                counts[day]+=1
 
     return counts
 
@@ -60,26 +70,34 @@ def count_vehicles_per_hour(data):
         for row in data:
             if row[1]==hour:
                 counts[hour]+=row[2]
+    return counts
 
+def count_vehicles_per_day(data):
+    counts=[]
+    for day in range(7):
+        counts.append(0)
+        for row in data:
+            if row[0]==day:
+                counts[day]+=row[2]
     return counts
 
 def avg_vehicles_per_hour(data):
-    '''For each line in the entire database, add all the vehicle_count values that are in a given hour of the day, and divide this total by the count of those lines.
-
-    Then, the Python calculates the average vehicles per day of the week with this algorithm:
-
-    For each line in the entire database, add all the vehicle_count values that are in a given day of the week, and divide this total by the count of those lines.
-    '''
     vehicles = count_vehicles_per_hour(data)
     counts = count_of_values_per_hour(data)
     lista = []
     for n in range(24):
-        avg_vehicles=round(vehicles[n-1]/counts[n-1])
+        avg_vehicles=round(vehicles[n]/counts[n])
         lista.append(avg_vehicles)
     return lista
 
-
-
+def avg_vehicles_per_day(data):
+    vehicles = count_vehicles_per_day(data)
+    counts = count_values_per_day(data)
+    lista = []
+    for n in range(7):
+        avg_vehicles_day=round(vehicles[n]/counts[n])
+        lista.append(avg_vehicles_day)
+    return lista
 
 
 def main():
@@ -88,10 +106,13 @@ def main():
     data=convert_variables(almost_dataset[1:])
     pick=show_menu()
     avg_vehicles_ph=avg_vehicles_per_hour(data)
+    avg_vehicles_pd=avg_vehicles_per_day(data)
     if pick==1:
         print_matrix(header,data)
     elif pick==2:
         print(avg_vehicles_ph)
+    elif pick==3:
+        print(avg_vehicles_pd)
         
         
 main()
