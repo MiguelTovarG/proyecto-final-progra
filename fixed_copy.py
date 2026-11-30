@@ -14,20 +14,26 @@ day_labels = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
 #functions for reading and preparing the data
 
 def read_dataset():
+    """abre el csv y regresa cada fila como una lista"""
     with open("Original_dataset.csv", "r") as dataset:
         reader= csv.reader(dataset)
         matrix=[]
+        # por ahora todo llega como texto
         for row in reader:
             matrix.append(row)
     return matrix
 
 def convert_variables(matrix):
+    """Turns the text from the csv into numbers and true or false values."""
     for row in range(len(matrix)):
         for column in range(len(matrix[row])):
+            # day, hour and vehicles are whole numbers
             if  column==0 or column==1 or column==2:
                 matrix[row][column]=int(matrix[row][column])
+            # speed has decimals
             elif column==3:
                 matrix[row][column]=float(matrix[row][column])
+            # accident column, anything that is not 0 counts as an accident
             elif column==4:
                 if matrix[row][column]=="0":
                     matrix[row][column]=False
@@ -39,15 +45,19 @@ def convert_variables(matrix):
 #functions for asking the user
 
 def ask_int(text, low, high):
+    """Keeps asking until the user types a whole number inside the range"""
     while True:
         answer=input(text)
+        # isdigit also blocks letters and negative numbers
         if answer.isdigit() and int(answer)>=low and int(answer)<=high:
             return int(answer)
         print(f"Please type a whole number from {low} to {high}.")
 
 def ask_float(text):
+    """same idea but for numbers with decimals, has to be more than 0."""
     while True:
         answer=input(text)
+        # float crashes with letters so we catch that here
         try:
             value=float(answer)
             if value>0:
@@ -60,10 +70,12 @@ def ask_float(text):
 #functions for printing
 
 def print_matrix(header,matrix):
+    """Prints the header and the first 30 rows, separated by tabs"""
     for item in header[:30]:
         print(item,end="\t\t")
     print()
 
+    # only 30 rows so the terminal does not get flooded
     for row in matrix[:30]:
         for value in row:
             print(value,end="\t\t")
@@ -73,7 +85,9 @@ def print_matrix(header,matrix):
 #functions for counting records
 
 def count_of_values_per_hour(data):
+    """counts how many records there are for each hour of the day"""
     counts = []
+    # one counter per hour, the position in the list is the hour
     for hour in range(24):
         counts.append(0)
         for row in data:
@@ -83,6 +97,7 @@ def count_of_values_per_hour(data):
     return counts
 
 def count_values_per_day(data):
+    """Same as the hour one but for the 7 days."""
     counts = []
     for day in range(7):
         counts.append(0)
@@ -93,12 +108,15 @@ def count_values_per_day(data):
     return counts
 
 def count_of_values_per_column(data, column):
+    """Finds every different value in a column and counts how many rows have it. works for weather and road"""
     unique_values = []
     counts = []
+    # save each value the first time it shows up
     for row in data:
         if row[column] not in unique_values:
             unique_values.append(row[column])
             counts.append(0)
+    # each count lines up with its value, same position in both lists
     for row in data:
         for n in range(len(unique_values)):
             if row[column]==unique_values[n]:
@@ -109,6 +127,7 @@ def count_of_values_per_column(data, column):
 #functions for counting vehicles and speed
 
 def count_vehicles_per_hour(data):
+    """adds up all the vehicles seen in each hour"""
     counts = []
     for hour in range(24):
         counts.append(0)
@@ -118,6 +137,7 @@ def count_vehicles_per_hour(data):
     return counts
 
 def count_vehicles_per_day(data):
+    """Total vehicles for each day of the week."""
     counts=[]
     for day in range(7):
         counts.append(0)
@@ -127,6 +147,7 @@ def count_vehicles_per_day(data):
     return counts
 
 def sum_speed_per_hour(data):
+    """adds all the speeds of each hour, used later for the average"""
     sums = []
     for hour in range(24):
         sums.append(0)
@@ -139,15 +160,18 @@ def sum_speed_per_hour(data):
 #functions for getting averages
 
 def avg_vehicles_per_hour(data):
+    """Average vehicles per hour, the total divided by how many records that hour has."""
     vehicles = count_vehicles_per_hour(data)
     counts = count_of_values_per_hour(data)
     lista = []
     for n in range(24):
+        # rounded so it is a whole number of cars
         avg_vehicles=round(vehicles[n]/counts[n])
         lista.append(avg_vehicles)
     return lista
 
 def avg_vehicles_per_day(data):
+    """lo mismo pero por día"""
     vehicles = count_vehicles_per_day(data)
     counts = count_values_per_day(data)
     lista = []
@@ -157,6 +181,7 @@ def avg_vehicles_per_day(data):
     return lista
 
 def avg_speed_per_hour(data):
+    """Average speed for each hour of the day, rounded to 2 decimals"""
     speeds = sum_speed_per_hour(data)
     counts = count_of_values_per_hour(data)
     lista = []
@@ -169,6 +194,7 @@ def avg_speed_per_hour(data):
 #functions for counting accidents
 
 def accidents_per_day_week(data):
+    """counts the accidents on each day of the week."""
     counts = []
     for day in range(7):
         counts.append(0)
@@ -178,6 +204,7 @@ def accidents_per_day_week(data):
     return counts
 
 def accidents_per_hour_day(data):
+    """Cuenta los accidentes de cada hora"""
     counts = []
     for hour in range(24):
         counts.append(0)
@@ -187,22 +214,19 @@ def accidents_per_hour_day(data):
     return counts
 
 def accidents_analysis(data):
-    '''
-
-    Then, calculate the accidents per day of the week and per hour of the day with this algorithm.
-
-    For each line, if an accident is recorded, sum +1 to the counter of its respective hour_of_day and day_of_week.
-
-    '''
+    """gives back both lists together, first per day and then per hour"""
     return [accidents_per_day_week(data),accidents_per_hour_day(data)]
 
 def count_of_crashes_per_column(data, column):
+    """Like the values one above but it only counts the rows that had an accident."""
+    # same unique values so the order matches the other list
     values = count_of_values_per_column(data, column)
     unique_values = values[0]
     counts = []
     for n in range(len(unique_values)):
         counts.append(0)
     for row in data:
+        # skip rows with no accident
         if row[4]:
             for n in range(len(unique_values)):
                 if row[column]==unique_values[n]:
@@ -213,12 +237,14 @@ def count_of_crashes_per_column(data, column):
 #functions for getting rates
 
 def accident_rate_per_column(data, column):
+    """accident rate for every value in a column, crashes divided by records"""
     values=count_of_values_per_column(data, column)
     crashes=count_of_crashes_per_column(data, column)
     names=values[0]
     rates=[]
     for n in range(len(names)):
         rate=crashes[1][n]/values[1][n]
+        # 3 decimals is enough
         rates.append(round(rate,3))
     return [names,rates]
 
@@ -226,6 +252,7 @@ def accident_rate_per_column(data, column):
 #functions for graphing
 
 def print_bar_graph(x,y,title="",x_label="",y_label=""):
+    """Simple blue bar graph with a title and labels."""
     plt.bar(x, y, color = "blue",align="center")
     plt.title(title)
     plt.xlabel(x_label)
@@ -233,6 +260,8 @@ def print_bar_graph(x,y,title="",x_label="",y_label=""):
     plt.show()
 
 def print_two_bar_graphs(x, y, x2, y2, title="", x_label="", y_label="", title2="", x_label2="", y_label2=""):
+    """dos gráficas de barras lado a lado, azul a la izquierda y roja a la derecha"""
+    # 1 fila con 2 gráficas
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
     ax1.bar(x, y, color="blue", align="center")
     ax1.set_title(title)
@@ -242,15 +271,18 @@ def print_two_bar_graphs(x, y, x2, y2, title="", x_label="", y_label="", title2=
     ax2.set_title(title2)
     ax2.set_xlabel(x_label2)
     ax2.set_ylabel(y_label2)
+    # para que los títulos y etiquetas no se encimen
     plt.tight_layout()
     plt.show()
 
 def scatterplot(data):
+    """Gráfica de dispersión de tráfico contra velocidad, también la guarda como png"""
     traffic=[]
     avg_speed=[]
     for row in data:
         traffic.append(row[2])
         avg_speed.append(row[3])
+    # alpha hace los puntos transparentes, así se notan más las partes llenas
     plt.scatter(traffic, avg_speed, alpha=0.4)
     plt.xlabel("Vehicle count")
     plt.ylabel("Average speed (km/h)")
@@ -262,15 +294,18 @@ def scatterplot(data):
 #functions for predicting risk
 
 def get_median(values):
+    """regresa el valor de en medio de una lista."""
     sorted_vals= sorted(values)
     n = len(sorted_vals)
     mid=n//2
+    # si es par hay dos en medio, entonces sacamos su promedio
     if n % 2 == 0:
         return (sorted_vals[mid-1] + sorted_vals[mid]) / 2
     else:
         return sorted_vals[mid]
 
 def calc_risk_stats(data):
+    """Gets everything the prediction needs. the normal accident rate, the medians, and how much each day, hour, weather, road, traffic and speed changes the risk"""
     total_accidents=0
     vehicles_list=[]
     speeds_list=[]
@@ -280,10 +315,12 @@ def calc_risk_stats(data):
         if row[4]==True:
             total_accidents+=1
 
+    # Baseline is the accident rate of the whole dataset
     baseline = total_accidents / len(data)
     med_vehicles = get_median(vehicles_list)
     med_speed = get_median(speeds_list)
 
+    # a multiplier over 1 means more accidents than normal, under 1 means less
     day_mult = {}
     hour_mult = {}
     weather_mult = {}
@@ -294,6 +331,7 @@ def calc_risk_stats(data):
     for d in range(7):
         if day_counts[d] > 0:
             day_mult[d] = (day_accidents[d]/day_counts[d]) / baseline
+        # no records means it stays neutral
         else:
             day_mult[d] = 1.0
 
@@ -305,16 +343,19 @@ def calc_risk_stats(data):
         else:
             hour_mult[h] = 1.0
 
+    # weather is column 5 and road is column 6, same steps for both
     for col, target_dict in [(5, weather_mult), (6, road_mult)]:
         values = count_of_values_per_column(data, col)
         crashes = count_of_crashes_per_column(data, col)
         for n in range(len(values[0])):
+            # lowercase so it matches what the user picks
             name = values[0][n].strip().lower()
             target_dict[name] = (crashes[1][n]/values[1][n])/baseline
 
     veh_mult = {"above": 1.0, "below": 1.0}
     spd_mult = {"above": 1.0, "below": 1.0}
 
+    # Traffic and speed get split in two groups, above and below the median
     for group in ["above", "below"]:
         c_v, acc_v = 0, 0
         c_s, acc_s = 0, 0
@@ -335,7 +376,9 @@ def calc_risk_stats(data):
     return [baseline, med_vehicles, med_speed, day_mult, hour_mult, veh_mult, spd_mult, weather_mult, road_mult]
 
 def get_risk_level(stats, day, hour, vehicles, speed, weather, road):
+    """Puts all the multipliers together for one situation and says if the risk is LOW, MEDIUM or HIGH"""
     baseline = stats[0]
+    # which side of the median are we on
     if vehicles >= stats[1]:
         v_key="above"
     else:
@@ -349,13 +392,16 @@ def get_risk_level(stats, day, hour, vehicles, speed, weather, road):
     w_clean = weather.strip().lower()
     r_clean = road.strip().lower()
 
+    # if something is missing it counts as 1, so it changes nothing
     d_m = stats[3][day] if day in stats[3] else 1.0
     h_m = stats[4][hour] if hour in stats[4] else 1.0
     w_m = stats[7][w_clean] if w_clean in stats[7] else 1.0
     r_m = stats[8][r_clean] if r_clean in stats[8] else 1.0
 
+    # start from the normal rate and multiply everything
     score = baseline * d_m * h_m * stats[5][v_key] * stats[6][s_key] * w_m * r_m
 
+    # limits are 0.8 and 1.5 times the normal rate
     if score < baseline * 0.8:
         return "LOW"
     elif score < baseline * 1.5:
@@ -364,6 +410,7 @@ def get_risk_level(stats, day, hour, vehicles, speed, weather, road):
         return "HIGH"
 
 def export_predictions_csv(header, data):
+    """Hace un csv nuevo con el nivel de riesgo en cada fila, luego imprime las primeras 30."""
     stats = calc_risk_stats(data)
     new_header = header + ["risk_level"]
     new_data=[]
@@ -373,6 +420,7 @@ def export_predictions_csv(header, data):
         writer.writerow(new_header)
         for row in data:
             risk = get_risk_level(stats,row[0],row[1],row[2],row[3],row[5],row[6])
+            # otra vez 0 y 1 para que se vea como el archivo original
             if row[4]:
                 accident=1
             else:
@@ -388,6 +436,7 @@ def export_predictions_csv(header, data):
 #menu and main program
 
 def show_menu():
+    """prints the menu and gives back the option the user picked"""
     print('''
                 M E N U
 
@@ -406,8 +455,10 @@ def show_menu():
     return ask_int("Pick an option: ", 0, 10)
 
 def main():
+    """Loads the data once and keeps showing the menu until the user picks 0."""
     almost_dataset=read_dataset()
     header=almost_dataset[0]
+    # data is everything except the header, already converted
     data=convert_variables(almost_dataset[1:])
 
     while True:
@@ -479,10 +530,12 @@ def main():
         elif pick==9:
 
             stats = calc_risk_stats(data)
+            # minus 1 because the dataset starts at 0 for monday
             day=ask_int("\nDay of week \n1. Monday \n2. Tuesday \n3. Wednesday \n4. Thursday \n5. Friday \n6. Saturday \n7. Sunday:\n ",1,7)-1
             hour=ask_int("\nHour of day (0-23): ",0,23)
             vehicles=ask_int("\nVehicle count: ",0,100000)
             speed=ask_float("\nAverage speed (km/h): ")
+            # Turn the menu numbers into the names used in the dataset
             weather=ask_int("\nWeather condition \n1. Clear \n2. Rain \n3. Heavy rain\n ",1,3)
             if weather==1:
                 weather="Clear"
