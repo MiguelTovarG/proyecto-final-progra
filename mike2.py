@@ -39,13 +39,14 @@ def show_menu():
 MENU
 1. Show the first 30 rows of the dataset
 2. Show average vehicles per hour.
+5. Show the count of accidents recorded during the same hour of any given day, and during each day of any given week.
     
     '''))
     return value
 
 def count_of_values_per_hour(data):
     counts = []
-    for hour in range(0,23):
+    for hour in range(0,24):
         counts.append(0)
         for row in data:
             if row[1]==hour:
