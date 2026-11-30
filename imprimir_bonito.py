@@ -181,6 +181,29 @@ def accidents_per_day_week(data):
                 counts[day]+=1
     return counts
 
+def average_speed_hour(matrix):
+    segundos_por_hora = [0] * 24 #Cada lista tendra 24 valores, cada valor represnetara una hora 
+    filas_por_hora = [0] * 24
+
+    for fila in matrix[1:]:
+        hora = int(fila[1])
+        velocidad = float(fila[3])
+
+        segundos = 3600/velocidad
+
+        segundos_por_hora[hora] = segundos_por_hora[hora] + segundos   #Numero de segundos sumados por hora 
+        filas_por_hora[hora] = filas_por_hora[hora] + 1               #Numero de filas(records) de cada hora 
+
+    promedios = []
+    for hora in range(24):
+        if filas_por_hora[hora] > 0:
+            distancia_km = filas_por_hora[hora] * 1  #Calcular la distancia, cada fila cuenta como 1km 
+            tiempo_horas = segundos_por_hora[hora] / 3600
+            promedios.append(distancia_km / tiempo_horas)  #Calculamo la averga speed en km/h
+
+    return promedios
+
+
 def accidents_per_hour_day(data):
     counts = []
     for hour in range(24):
@@ -383,7 +406,9 @@ def show_menu():
 5. Show accident rate per weather
 6. Show accident rate per road condition 
 7. Show scatterplot of traffic vs speed
-8. Predict accident risk
+8. Show average speed per hour
+9. Predict accident risk
+10. Make a new csv with the risk predictions
 
     '''))
     return value
@@ -454,8 +479,17 @@ def main():
         print(scatterplot_traffic_speed)
 
     elif pick==8:
+        matrix = read_dataset()
+
+        promedios = average_speed_hour(matrix)
+
+        for hora in range(24):
+
+            print(f"Hora, {hora} :{round(promedios[hora], 2)} km/h")
+
+    elif pick==9:
         stats = calc_risk_stats(data)
-        day=int(input("\nDay of week \n1. Sunday \n2. Monday \n3. Tuesday \n4. Wednesday \n5. Thursday \n6. Friday \n7. Saturday:\n "))
+        day=int(input("\nDay of week \n1. Sunday \n2. Monday \n3. Tuesday \n4. Wednesday \n5. Thursday \n6. Friday \n7. Saturday:\n "))-1
         hour=int(input("\nHour of day (0-23): "))
         vehicles=int(input("\nVehicle count: "))
         speed=float(input("\nAverage speed (km/h): "))
@@ -478,7 +512,7 @@ def main():
         risk = get_risk_level(stats, day, hour, vehicles, speed, weather, road)
         print(f"\nPredicted accident risk: {risk}")
 
-    elif pick==9:
+    elif pick==10:
         export_predictions_csv(header, data)
         
 main()
