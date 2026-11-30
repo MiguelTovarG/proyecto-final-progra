@@ -19,22 +19,15 @@ def print_bar_graph(x,y,title="",x_label="",y_label=""):
     plt.show()
 
 def print_two_bar_graphs(x, y, x2, y2, title="", x_label="", y_label="", title2="", x_label2="", y_label2=""):
-    # Create 1 row and 2 columns
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4))
-
-    # Left bar graph
     ax1.bar(x, y, color="blue", align="center")
     ax1.set_title(title)
     ax1.set_xlabel(x_label)
     ax1.set_ylabel(y_label)
-
-    # Right bar graph
     ax2.bar(x2, y2, color="red", align="center")
     ax2.set_title(title2)
     ax2.set_xlabel(x_label2)
     ax2.set_ylabel(y_label2)
-
-    # Prevent overlapping labels and display
     plt.tight_layout()
     plt.show()
 
@@ -240,6 +233,145 @@ def scatterplot(data):
     plt.savefig("scatter_traffic_speed.png")
     plt.show()
 
+def get_median(values):
+    sorted_vals= sorted(values)
+    n = len(sorted_vals)
+    mid=n//2
+    if n % 2 == 0:
+        return (sorted_vals[mid-1] + sorted_vals[mid]) / 2
+    else:
+        return sorted_vals[mid]
+
+def calc_risk_stats(data):
+    total_accidents=0
+    vehicles_list=[]
+    speeds_list=[]
+    for row in data:
+        vehicles_list.append(row[2])
+        speeds_list.append(row[3])
+        if row[4]==True:
+            total_accidents+=1
+
+    baseline = total_accidents / len(data)
+    med_vehicles = get_median(vehicles_list)
+    med_speed = get_median(speeds_list)
+
+    day_mult = {}
+    hour_mult = {}
+    weather_mult = {}
+    road_mult = {}
+
+    for d in range(7):
+        c=0
+        acc=0
+        for row in data:
+            if row[0]==d:
+                c+=1
+                if row[4]:
+                    acc+=1
+        if c > 0:
+            day_mult[d] = (acc/c) / baseline
+        else:
+            day_mult[d] = 1.0
+
+    for h in range(24):
+        c=0
+        acc=0
+        for row in data:
+            if row[1]==h:
+                c+=1
+                if row[4]:
+                    acc+=1
+        if c>0:
+            hour_mult[h] = (acc/c)/baseline
+        else:
+            hour_mult[h]=1.0
+
+    for col, target_dict in [(5, weather_mult), (6, road_mult)]:
+        seen = []
+        for row in data:
+            val = row[col].strip().lower()
+            if val not in seen:
+                seen.append(val)
+        for val in seen:
+            c=0
+            acc=0
+            for row in data:
+                if row[col].strip().lower() == val:
+                    c+=1
+                    if row[4]:
+                        acc+=1
+            target_dict[val] = (acc/c)/baseline
+
+    veh_mult = {"above": 1.0, "below": 1.0}
+    spd_mult = {"above": 1.0, "below": 1.0}
+
+    for group in ["above", "below"]:
+        c_v, acc_v = 0, 0
+        c_s, acc_s = 0, 0
+        for row in data:
+            if (row[2] >= med_vehicles and group=="above") or (row[2] < med_vehicles and group=="below"):
+                c_v+=1
+                if row[4]:
+                    acc_v+=1
+            if (row[3] >= med_speed and group=="above") or (row[3] < med_speed and group=="below"):
+                c_s+=1
+                if row[4]:
+                    acc_s+=1
+        if c_v > 0:
+            veh_mult[group] = (acc_v/c_v)/baseline
+        if c_s > 0:
+            spd_mult[group] = (acc_s/c_s)/baseline
+
+    return [baseline, med_vehicles, med_speed, day_mult, hour_mult, veh_mult, spd_mult, weather_mult, road_mult]
+
+
+def get_risk_level(stats, day, hour, vehicles, speed, weather, road):
+    baseline = stats[0]
+    if vehicles >= stats[1]:
+        v_key="above"
+    else:
+        v_key="below"
+
+    if speed >= stats[2]:
+        s_key = "above"
+    else:
+        s_key = "below"
+
+    w_clean = weather.strip().lower()
+    r_clean = road.strip().lower()
+
+    d_m = stats[3][day] if day in stats[3] else 1.0
+    h_m = stats[4][hour] if hour in stats[4] else 1.0
+    w_m = stats[7][w_clean] if w_clean in stats[7] else 1.0
+    r_m = stats[8][r_clean] if r_clean in stats[8] else 1.0
+
+    score = baseline * d_m * h_m * stats[5][v_key] * stats[6][s_key] * w_m * r_m
+
+    if score < baseline * 0.8:
+        return "LOW"
+    elif score < baseline * 1.5:
+        return "MEDIUM"
+    else:
+        return "HIGH"
+
+def export_predictions_csv(header, data):
+    stats = calc_risk_stats(data)
+    new_header = header + ["risk_level"]
+    new_data=[]
+
+    with open("Dataset_with_predictions.csv", "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(new_header)
+        for row in data:
+            risk = get_risk_level(stats,row[0],row[1],row[2],row[3],row[5],row[6])
+            new_row = row +[risk]
+            new_data.append(new_row)
+            writer.writerow(new_row)
+
+    print("\nDone. Saved new file as csv\nFirst 30 rows of the new dataset:\n")
+    print_matrix(new_header, new_data)
+
 def show_menu():
     value=int(input('''
                 M E N U
@@ -251,6 +383,7 @@ def show_menu():
 5. Show accident rate per weather
 6. Show accident rate per road condition 
 7. Show scatterplot of traffic vs speed
+8. Predict accident risk
 
     '''))
     return value
@@ -267,9 +400,12 @@ def main():
     rate_weather=accident_rate_per_weather(data)
     rate_road_conditions=accident_rate_per_road_condition(data)
     if pick==1:
+
         print("\nHere's the first 30 rows in the database:\n")
         print_matrix(header,data)
+
     elif pick==2:
+
         print("\nAverage vehicle count recorded during each hour of the day:\n")
         total = 0
         for i in avg_vehicles_ph:
@@ -305,7 +441,7 @@ def main():
 
         print("\nAccident rate per weather condition:\n")
         for n in range(len(rate_weather[0])):
-            print(f"{rate_weather[0][n]}: {rate_weather[1][n]} accidents per vehicle")
+            print(f"{rate_weather[0][n]}: {rate_weather[1][n]} accidents per recorded vehicle")
 
     elif pick==6:
             print("\nAccident rate per road condition:\n")
@@ -316,6 +452,33 @@ def main():
         print("\nScatterplot of traffic vs speed:\n")
         scatterplot_traffic_speed=scatterplot(data)
         print(scatterplot_traffic_speed)
-        
+
+    elif pick==8:
+        stats = calc_risk_stats(data)
+        day=int(input("\nDay of week \n1. Sunday \n2. Monday \n3. Tuesday \n4. Wednesday \n5. Thursday \n6. Friday \n7. Saturday:\n "))
+        hour=int(input("\nHour of day (0-23): "))
+        vehicles=int(input("\nVehicle count: "))
+        speed=float(input("\nAverage speed (km/h): "))
+        weather=input("\nWeather condition \n1. Clear \n2. Rain \n3. Heavy rain\n ")
+        if weather=="1":
+            weather="Clear"
+        elif weather=="2":
+            weather="Rain"
+        elif weather=="3":
+            weather="Heavy rain"
+
+        road=input("Road condition \n1. Good \n2. Poor \n3. Wet\n ")
+        if road=="1":
+            road="Good"
+        elif road=="2":
+            road="Poor"
+        elif road=="3":
+            road="Wet"
+
+        risk = get_risk_level(stats, day, hour, vehicles, speed, weather, road)
+        print(f"\nPredicted accident risk: {risk}")
+
+    elif pick==9:
+        export_predictions_csv(header, data)
         
 main()
